@@ -14,11 +14,11 @@ An **offline-first** Progressive Web App for salon management. Built for stylist
 - **Marketing** — WhatsApp campaign composer for client retention
 - **Reports** — Revenue trends, payment breakdown, analytics
 
-**Offline-First**
-- ✓ All data lives on your device (localStorage)
-- ✓ Works without internet — check appointments, view history anytime
-- ✓ No sign-up, no accounts, no subscriptions
-- ✓ Data sync to cloud can be added later
+**Offline-First, with Optional Multi-Device Sync**
+- ✓ All data lives on your device (localStorage) and works instantly, even offline
+- ✓ Set a Sync Code in Settings to keep the same data in sync across every device that uses it
+- ✓ No sign-up, no accounts — just a shared code between your own devices
+- ✓ Prices are shown in ₹ (INR)
 
 **PWA (Progressive Web App)**
 - ✓ Install on home screen like a native app
@@ -98,18 +98,18 @@ Add `icon-192.png`, `icon-512.png`, and maskable versions to the repo root.
 
 ## 💾 Data Storage
 
-All data is stored in browser **localStorage** under key `willow_sage_v2`.
+Data is stored in browser **localStorage** under key `willow_sage_v2` so the app works instantly offline.
 
-**Backup:** Click "Export" button to download JSON backup.
+**Multi-device sync:** Open Settings and set a Sync Code, then enter the *same* code on any other device. Both devices will
+automatically push and pull updates to a shared Netlify Database record whenever they're online. Leaving the Sync Code
+blank keeps data local to that device only, as before.
 
-**Restore:** Manually paste into browser console or import feature (coming soon).
+**Backup:** Click "Export JSON" in Settings to download a backup.
 
 ## 🔄 Future Enhancements
 
-- Cloud sync (Firebase/Supabase)
 - Push notifications for appointments
 - PDF receipt printing
-- Multi-device sync
 - Payment gateway integration
 - WhatsApp Business API integration
 

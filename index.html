@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Salon management system with billing, appointments, clients, inventory, and staff — synced across your devices.">
+  <meta name="theme-color" content="#17231d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <title>Willow & Sage — Salon OS</title>
+
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <style>
+    :root {
+      --ink: #17231d;
+      --cream: #f7f4ee;
+      --gold: #b89b62;
+      --green: #617965;
+      --white: #fffdf9;
+      --shadow: rgba(23, 35, 29, 0.1);
+      --accent: #c4a56f;
+      --danger: #a4453b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--white);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    header {
+      background: var(--ink);
+      color: var(--white);
+      padding: 1rem;
+      box-shadow: 0 2px 8px var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    header h1 { font-size: 1.3rem; font-weight: 600; }
+
+    .sync-status {
+      font-size: 0.8rem;
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      opacity: 0.9;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9aa39c;
+      display: inline-block;
+    }
+    .sync-dot.on { background: #6fbf73; }
+    .sync-dot.busy { background: var(--gold); }
+    .sync-dot.off { background: #9aa39c; }
+    .sync-dot.err { background: var(--danger); }
+
+    nav {
+      background: var(--cream);
+      border-bottom: 1px solid var(--shadow);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    nav ul { display: flex; list-style: none; }
+
+    nav button {
+      background: transparent;
+      border: none;
+      padding: 1rem 1.4rem;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.2s;
+      border-bottom: 3px solid transparent;
+    }
+
+    nav button:hover { background: rgba(0, 0, 0, 0.05); }
+    nav button.active { border-bottom-color: var(--gold); color: var(--gold); }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1rem 4rem;
+      min-height: calc(100vh - 180px);
+    }
+
+    .page { display: none; animation: fadeIn 0.3s; }
+    .page.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 { margin-bottom: 1.25rem; color: var(--ink); }
+
+    .welcome { text-align: center; padding: 2rem 1rem 3rem; }
+    .welcome h2 { color: var(--gold); font-size: 1.9rem; margin-bottom: 0.75rem; }
+    .welcome p { color: var(--green); font-size: 1.05rem; max-width: 600px; margin: 0 auto; }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .card h3 { color: var(--ink); margin-bottom: 0.75rem; font-size: 1.1rem; }
+    .card p { color: var(--green); font-size: 0.95rem; margin-bottom: 0.25rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.82rem; color: var(--green); margin-bottom: 0.3rem; font-weight: 600; }
+
+    input, select {
+      width: 100%;
+      padding: 0.6rem 0.7rem;
+      border: 1px solid #ddd8cc;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      margin-bottom: 0.9rem;
+      background: var(--white);
+      color: var(--ink);
+    }
+
+    input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+    .btn {
+      background: var(--gold);
+      color: white;
+      border: none;
+      padding: 0.65rem 1.3rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn.secondary { background: var(--green); }
+    .btn.danger { background: var(--danger); }
+    .btn.ghost { background: transparent; color: var(--ink); border: 1px solid #ddd8cc; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid #eee7d8; font-size: 0.92rem; }
+    th { color: var(--green); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.02em; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; white-space: nowrap; }
+    .row-actions { display: flex; gap: 0.5rem; }
+    .row-actions button { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
+
+    .empty-hint { color: var(--green); opacity: 0.75; font-size: 0.9rem; padding: 1rem 0; }
+
+    .line-item-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.6rem; align-items: start; }
+    @media (max-width: 640px) { .line-item-row { grid-template-columns: 1fr; } }
+
+    .totals-box { max-width: 320px; margin-left: auto; }
+    .totals-box .line { display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.95rem; }
+    .totals-box .line.grand { font-weight: 700; font-size: 1.15rem; border-top: 1px solid #ddd8cc; margin-top: 0.4rem; padding-top: 0.6rem; color: var(--gold); }
+
+    footer {
+      background: var(--cream);
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--green);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--shadow);
+    }
+
+    .install-button { display: none; background: var(--gold); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 600; margin-top: 1rem; }
+    .install-button.show { display: inline-block; }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--ink);
+      color: var(--white);
+      padding: 0.7rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Willow & Sage — Salon OS</h1>
+    <div class="sync-status" id="syncStatus">
+      <span class="sync-dot off" id="syncDot"></span>
+      <span id="syncLabel">Offline (device-only)</span>
+    </div>
+  </header>
+
+  <nav>
+    <ul>
+      <li><button data-page="home" class="active">Home</button></li>
+      <li><button data-page="billing">Billing</button></li>
+      <li><button data-page="customers">Customers</button></li>
+      <li><button data-page="services">Services</button></li>
+      <li><button data-page="reports">Reports</button></li>
+      <li><button data-page="settings">Settings</button></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- Home -->
+    <div id="home" class="page active">
+      <div class="welcome">
+        <h2>Welcome to Willow & Sage</h2>
+        <p>Manage billing, clients, and services from any device. Set a Sync Code in Settings once, and every device using it shares the same data.</p>
+        <button id="installBtn" class="install-button">Install App</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>✨ What's here</h3>
+          <p><strong>Billing:</strong> Create invoices, priced in ₹ (INR), with GST and discounts</p>
+          <p><strong>Customers:</strong> Track visits and lifetime spend</p>
+          <p><strong>Services:</strong> Manage your service menu and pricing</p>
+          <p><strong>Reports:</strong> Revenue and payment-method breakdown</p>
+        </div>
+        <div class="card">
+          <h3>🔄 Cross-device sync</h3>
+          <p>Data is saved on this device first, so the app always works offline.</p>
+          <p>Add a Sync Code in <strong>Settings</strong> and enter the same code on another device to keep both in sync automatically.</p>
+          <p>Without a Sync Code, data stays local to this device only.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Billing -->
+    <div id="billing" class="page">
+      <h2>Billing</h2>
+
+      <div class="card">
+        <h3>New Invoice</h3>
+        <div class="grid-2">
+          <div>
+            <label for="billCustomer">Customer</label>
+            <select id="billCustomer">
+              <option value="">Walk-in (no customer)</option>
+            </select>
+          </div>
+          <div>
+            <label for="billPayment">Payment method</label>
+            <select id="billPayment">
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="UPI">UPI</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="lineItems"></div>
+        <button class="btn ghost" id="addLineItem" type="button">+ Add service</button>
+
+        <div style="margin-top:1.25rem" class="grid-2">
+          <div>
+            <label for="billDiscount">Discount (%)</label>
+            <input type="number" id="billDiscount" min="0" max="100" value="0">
+          </div>
+          <div>
+            <label for="billTax">GST / Tax (%)</label>
+            <input type="number" id="billTax" min="0" max="100" value="18">
+          </div>
+        </div>
+
+        <div class="totals-box">
+          <div class="line"><span>Subtotal</span><span id="sumSubtotal">₹0.00</span></div>
+          <div class="line"><span>Discount</span><span id="sumDiscount">−₹0.00</span></div>
+          <div class="line"><span>Tax</span><span id="sumTax">+₹0.00</span></div>
+          <div class="line grand"><span>Total</span><span id="sumTotal">₹0.00</span></div>
+        </div>
+
+        <div style="margin-top:1rem">
+          <button class="btn" id="saveBill" type="button">Save Invoice</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Invoices</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Customer</th><th>Payment</th><th class="num">Total</th></tr></thead>
+          <tbody id="billsTable"></tbody>
+        </table>
+        <p class="empty-hint" id="billsEmpty" style="display:none">No invoices yet — create one above.</p>
+      </div>
+    </div>
+
+    <!-- Customers -->
+    <div id="customers" class="page">
+      <h2>Customers</h2>
+      <div class="card">
+        <h3>Add Customer</h3>
+        <div class="grid-2">
+          <div>
+            <label for="custName">Name</label>
+            <input type="text" id="custName" placeholder="Full name">
+          </div>
+          <div>
+            <label for="custPhone">Phone</label>
+            <input type="text" id="custPhone" placeholder="10-digit mobile number">
+          </div>
+        </div>
+        <button class="btn" id="addCustomer" type="button">Add Customer</button>
+      </div>
+
+      <div class="card">
+        <h3>All Customers</h3>
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th class="num">Visits</th><th class="num">Total Spent</th><th></th></tr></thead>
+          <tbody id="customersTable"></tbody>
+        </table>
+        <p class="empty-hint" id="customersEmpty" style="display:none">No customers yet.</p>
+      </div>
+    </div>
+
+    <!-- Services -->
+    <div id="services" class="page">
+      <h2>Services</h2>
+      <div class="card">
+        <h3>Add Service</h3>
+        <div class="grid-2">
+          <div>
+            <label for="svcName">Service name</label>
+            <input type="text" id="svcName" placeholder="e.g. Haircut">
+          </div>
+          <div>
+            <label for="svcPrice">Price (₹)</label>
+            <input type="number" id="svcPrice" min="0" step="1" placeholder="e.g. 300">
+          </div>
+        </div>
+        <button class="btn" id="addService" type="button">Add Service</button>
+      </div>
+
+      <div class="card">
+        <h3>Service Menu</h3>
+        <table>
+          <thead><tr><th>Service</th><th class="num">Price</th><th></th></tr></thead>
+          <tbody id="servicesTable"></tbody>
+        </table>
+        <p class="empty-hint" id="servicesEmpty" style="display:none">No services yet.</p>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <div id="reports" class="page">
+      <h2>Reports</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Revenue</h3>
+          <p style="font-size:1.8rem;color:var(--gold);font-weight:700" id="reportTotalRevenue">₹0.00</p>
+          <p id="reportBillCount">0 invoices</p>
+        </div>
+        <div class="card">
+          <h3>Payment Breakdown</h3>
+          <div id="reportPaymentBreakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="settings" class="page">
+      <h2>Settings</h2>
+
+      <div class="card">
+        <h3>Salon</h3>
+        <label for="setSalonName">Salon name</label>
+        <input type="text" id="setSalonName">
+        <label for="setTaxRate">Default GST / tax rate (%)</label>
+        <input type="number" id="setTaxRate" min="0" max="100">
+        <button class="btn" id="saveSettings" type="button">Save</button>
+      </div>
+
+      <div class="card">
+        <h3>🔄 Multi-device Sync</h3>
+        <p>Data always saves to this device first, so the app keeps working offline. If you set a <strong>Sync Code</strong> below, this device automatically pushes and pulls updates to/from Willow & Sage's cloud storage whenever it's online. Enter the <em>same</em> Sync Code on your other devices to share one set of data across all of them.</p>
+        <label for="setSyncCode" style="margin-top:1rem">Sync Code</label>
+        <input type="text" id="setSyncCode" placeholder="e.g. willow-sage-2024">
+        <button class="btn secondary" id="saveSyncCode" type="button">Save & Sync Now</button>
+        <button class="btn ghost" id="clearSyncCode" type="button">Turn off sync</button>
+        <p style="margin-top:0.9rem;font-size:0.85rem" id="syncDetail">Sync is currently off — data stays on this device only.</p>
+      </div>
+
+      <div class="card">
+        <h3>Backup</h3>
+        <p>Export a JSON copy of all data on this device.</p>
+        <button class="btn ghost" id="exportData" type="button">Export JSON</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p id="footerSalonName">Willow & Sage</p>
+    <p>Version 2.1.0 · Prices shown in ₹ (INR)</p>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- State ----------
+    const STORAGE_KEY = 'willow_sage_v2';
+    const CURRENCY_FORMATTER = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+
+    function formatMoney(amount) {
+      return CURRENCY_FORMATTER.format(Number(amount) || 0);
+    }
+
+    function defaultState() {
+      return {
+        version: '2.1.0',
+        updatedAt: new Date().toISOString(),
+        bills: [],
+        customers: [],
+        services: [
+          { id: 'svc-1', name: 'Haircut', price: 300 },
+          { id: 'svc-2', name: 'Hair Color', price: 1200 },
+          { id: 'svc-3', name: 'Manicure', price: 400 },
+          { id: 'svc-4', name: 'Facial', price: 900 }
+        ],
+        settings: { salonName: 'Willow & Sage', currency: 'INR', taxRate: 18, syncCode: '' },
+        lastSyncedAt: null
+      };
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const initial = defaultState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+        return initial;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        // Backfill any fields missing from older saves on this device.
+        return Object.assign(defaultState(), parsed, {
+          settings: Object.assign(defaultState().settings, parsed.settings || {})
+        });
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function persistLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function touch() {
+      state.updatedAt = new Date().toISOString();
+      persistLocal();
+      scheduleSync();
+    }
+
+    function uid(prefix) {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    }
+
+    // ---------- Toast ----------
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // ---------- Navigation ----------
+    const navButtons = document.querySelectorAll('nav button');
+    const pages = document.querySelectorAll('.page');
+
+    function activatePage(pageId) {
+      navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageId));
+      pages.forEach(page => page.classList.toggle('active', page.id === pageId));
+    }
+
+    navButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const pageId = button.dataset.page;
+        activatePage(pageId);
+        const url = new URL(window.location);
+        url.searchParams.set('page', pageId);
+        window.history.pushState({}, '', url);
+        if (pageId === 'reports') renderReports();
+      });
+    });
+
+    window.addEventListener('popstate', () => {
+      const params = new URLSearchParams(window.location.search);
+      activatePage(params.get('page') || 'home');
+    });
+
+    // ---------- Rendering ----------
+    function renderAll() {
+      renderCustomers();
+      renderServices();
+      renderBillCustomerOptions();
+      renderBills();
+      renderReports();
+      renderSettings();
+      recalcTotals();
+    }
+
+    function renderCustomers() {
+      const tbody = document.getElementById('customersTable');
+      tbody.innerHTML = '';
+      document.getElementById('customersEmpty').style.display = state.customers.length ? 'none' : 'block';
+      state.customers.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(c.name)}</td>
+          <td>${escapeHtml(c.phone || '—')}</td>
+          <td class="num">${c.visits || 0}</td>
+          <td class="num">${formatMoney(c.totalSpent || 0)}</td>
+          <td><button class="btn danger" data-id="${c.id}" data-action="delete-customer">Remove</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderServices() {
+      const tbody = document.getElementById('servicesTable');
+      tbody.innerHTML = '';
+      document.getElementById('servicesEmpty').style.display = state.services.length ? 'none' : 'block';
+      state.services.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(s.name)}</td>
+          <td class="num">${formatMoney(s.price)}</td>
+          <td><button class="btn danger" data-id="${s.id}" data-action="delete-service">Remove</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderBillCustomerOptions() {
+      const select = document.getElementById('billCustomer');
+      const current = select.value;
+      select.innerHTML = '<option value="">Walk-in (no customer)</option>';
+      state.customers.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.name;
+        select.appendChild(opt);
+      });
+      select.value = current;
+    }
+
+    function renderBills() {
+      const tbody = document.getElementById('billsTable');
+      tbody.innerHTML = '';
+      const sorted = [...state.bills].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      document.getElementById('billsEmpty').style.display = sorted.length ? 'none' : 'block';
+      sorted.slice(0, 25).forEach(b => {
+        const tr = document.createElement('tr');
+        const customerName = b.customerName || 'Walk-in';
+        tr.innerHTML = `
+          <td>${new Date(b.createdAt).toLocaleString('en-IN')}</td>
+          <td>${escapeHtml(customerName)}</td>
+          <td>${escapeHtml(b.paymentMethod)}</td>
+          <td class="num">${formatMoney(b.total)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderReports() {
+      const total = state.bills.reduce((sum, b) => sum + Number(b.total || 0), 0);
+      document.getElementById('reportTotalRevenue').textContent = formatMoney(total);
+      document.getElementById('reportBillCount').textContent = state.bills.length + ' invoice' + (state.bills.length === 1 ? '' : 's');
+
+      const byMethod = {};
+      state.bills.forEach(b => {
+        byMethod[b.paymentMethod] = (byMethod[b.paymentMethod] || 0) + Number(b.total || 0);
+      });
+      const container = document.getElementById('reportPaymentBreakdown');
+      container.innerHTML = '';
+      const methods = Object.keys(byMethod);
+      if (!methods.length) {
+        container.innerHTML = '<p class="empty-hint">No invoices yet.</p>';
+      } else {
+        methods.forEach(m => {
+          const p = document.createElement('p');
+          p.innerHTML = `<strong>${escapeHtml(m)}:</strong> ${formatMoney(byMethod[m])}`;
+          container.appendChild(p);
+        });
+      }
+    }
+
+    function renderSettings() {
+      document.getElementById('setSalonName').value = state.settings.salonName;
+      document.getElementById('setTaxRate').value = state.settings.taxRate;
+      document.getElementById('setSyncCode').value = state.settings.syncCode || '';
+      document.getElementById('footerSalonName').textContent = state.settings.salonName;
+      document.getElementById('billTax').value = state.settings.taxRate;
+      updateSyncDetailText();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    // ---------- Billing line items ----------
+    function addLineItemRow(prefill) {
+      const wrap = document.getElementById('lineItems');
+      const row = document.createElement('div');
+      row.className = 'line-item-row';
+      const serviceOptions = state.services.map(s => `<option value="${s.id}" data-price="${s.price}">${escapeHtml(s.name)} (${formatMoney(s.price)})</option>`).join('');
+      row.innerHTML = `
+        <select class="li-service">${serviceOptions || '<option value="">No services — add one first</option>'}</select>
+        <input type="number" class="li-qty" min="1" value="${prefill?.qty || 1}">
+        <input type="number" class="li-price" min="0" step="1" value="${prefill?.price ?? (state.services[0]?.price || 0)}">
+        <button class="btn ghost" type="button" data-action="remove-line">✕</button>
+      `;
+      wrap.appendChild(row);
+
+      const serviceSelect = row.querySelector('.li-service');
+      const priceInput = row.querySelector('.li-price');
+      serviceSelect.addEventListener('change', () => {
+        const opt = serviceSelect.selectedOptions[0];
+        if (opt && opt.dataset.price !== undefined) priceInput.value = opt.dataset.price;
+        recalcTotals();
+      });
+      row.querySelector('.li-qty').addEventListener('input', recalcTotals);
+      priceInput.addEventListener('input', recalcTotals);
+      row.querySelector('[data-action="remove-line"]').addEventListener('click', () => {
+        row.remove();
+        recalcTotals();
+      });
+      recalcTotals();
+    }
+
+    document.getElementById('addLineItem').addEventListener('click', () => addLineItemRow());
+
+    function getLineItems() {
+      return [...document.querySelectorAll('.line-item-row')].map(row => {
+        const serviceSelect = row.querySelector('.li-service');
+        const opt = serviceSelect.selectedOptions[0];
+        return {
+          serviceId: serviceSelect.value,
+          name: opt ? opt.textContent.replace(/\s*\(.*\)$/, '') : 'Service',
+          qty: Number(row.querySelector('.li-qty').value) || 1,
+          price: Number(row.querySelector('.li-price').value) || 0
+        };
+      }).filter(li => li.serviceId);
+    }
+
+    function recalcTotals() {
+      const items = getLineItems();
+      const subtotal = items.reduce((sum, li) => sum + li.qty * li.price, 0);
+      const discountPct = Number(document.getElementById('billDiscount').value) || 0;
+      const taxPct = Number(document.getElementById('billTax').value) || 0;
+      const discountAmt = subtotal * (discountPct / 100);
+      const taxable = subtotal - discountAmt;
+      const taxAmt = taxable * (taxPct / 100);
+      const total = taxable + taxAmt;
+
+      document.getElementById('sumSubtotal').textContent = formatMoney(subtotal);
+      document.getElementById('sumDiscount').textContent = '−' + formatMoney(discountAmt);
+      document.getElementById('sumTax').textContent = '+' + formatMoney(taxAmt);
+      document.getElementById('sumTotal').textContent = formatMoney(total);
+
+      return { subtotal, discountAmt, taxAmt, total };
+    }
+
+    document.getElementById('billDiscount').addEventListener('input', recalcTotals);
+    document.getElementById('billTax').addEventListener('input', recalcTotals);
+
+    document.getElementById('saveBill').addEventListener('click', () => {
+      const items = getLineItems();
+      if (!items.length) {
+        showToast('Add at least one service before saving.');
+        return;
+      }
+      const totals = recalcTotals();
+      const customerId = document.getElementById('billCustomer').value;
+      const customer = state.customers.find(c => c.id === customerId);
+
+      const bill = {
+        id: uid('bill'),
+        createdAt: new Date().toISOString(),
+        customerId: customerId || null,
+        customerName: customer ? customer.name : 'Walk-in',
+        paymentMethod: document.getElementById('billPayment').value,
+        items,
+        subtotal: totals.subtotal,
+        discount: totals.discountAmt,
+        tax: totals.taxAmt,
+        total: totals.total
+      };
+      state.bills.push(bill);
+
+      if (customer) {
+        customer.visits = (customer.visits || 0) + 1;
+        customer.totalSpent = (customer.totalSpent || 0) + totals.total;
+      }
+
+      touch();
+      renderCustomers();
+      renderBills();
+      renderReports();
+
+      document.getElementById('lineItems').innerHTML = '';
+      document.getElementById('billDiscount').value = 0;
+      addLineItemRow();
+      showToast('Invoice saved — ' + formatMoney(totals.total));
+    });
+
+    // ---------- Customers ----------
+    document.getElementById('addCustomer').addEventListener('click', () => {
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      if (!name) { showToast('Enter a customer name.'); return; }
+      state.customers.push({ id: uid('cust'), name, phone, visits: 0, totalSpent: 0 });
+      touch();
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      renderCustomers();
+      renderBillCustomerOptions();
+      showToast('Customer added.');
+    });
+
+    document.getElementById('customersTable').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action="delete-customer"]');
+      if (!btn) return;
+      state.customers = state.customers.filter(c => c.id !== btn.dataset.id);
+      touch();
+      renderCustomers();
+      renderBillCustomerOptions();
+    });
+
+    // ---------- Services ----------
+    document.getElementById('addService').addEventListener('click', () => {
+      const name = document.getElementById('svcName').value.trim();
+      const price = Number(document.getElementById('svcPrice').value);
+      if (!name || !(price >= 0)) { showToast('Enter a service name and price.'); return; }
+      state.services.push({ id: uid('svc'), name, price });
+      touch();
+      document.getElementById('svcName').value = '';
+      document.getElementById('svcPrice').value = '';
+      renderServices();
+      showToast('Service added.');
+    });
+
+    document.getElementById('servicesTable').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action="delete-service"]');
+      if (!btn) return;
+      state.services = state.services.filter(s => s.id !== btn.dataset.id);
+      touch();
+      renderServices();
+    });
+
+    // ---------- Settings ----------
+    document.getElementById('saveSettings').addEventListener('click', () => {
+      state.settings.salonName = document.getElementById('setSalonName').value.trim() || 'Willow & Sage';
+      state.settings.taxRate = Number(document.getElementById('setTaxRate').value) || 0;
+      touch();
+      renderSettings();
+      showToast('Settings saved.');
+    });
+
+    document.getElementById('exportData').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'willow-sage-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // ---------- Sync ----------
+    const SYNC_ENDPOINT = '/api/sync';
+    let syncTimer = null;
+    let syncInFlight = false;
+
+    function setSyncUi(mode, label) {
+      document.getElementById('syncDot').className = 'sync-dot ' + mode;
+      document.getElementById('syncLabel').textContent = label;
+    }
+
+    function updateSyncDetailText() {
+      const code = state.settings.syncCode;
+      const detail = document.getElementById('syncDetail');
+      if (!code) {
+        detail.textContent = 'Sync is currently off — data stays on this device only.';
+      } else {
+        const last = state.lastSyncedAt ? new Date(state.lastSyncedAt).toLocaleString('en-IN') : 'never yet';
+        detail.textContent = `Sync code "${code}" is active. Last synced: ${last}.`;
+      }
+    }
+
+    function refreshSyncBadge() {
+      if (!state.settings.syncCode) {
+        setSyncUi('off', 'Offline (device-only)');
+      } else if (!navigator.onLine) {
+        setSyncUi('off', 'Offline — will sync when back online');
+      } else if (syncInFlight) {
+        setSyncUi('busy', 'Syncing…');
+      } else {
+        const last = state.lastSyncedAt ? new Date(state.lastSyncedAt).toLocaleTimeString('en-IN') : 'not yet';
+        setSyncUi('on', 'Synced (' + last + ')');
+      }
+    }
+
+    function scheduleSync() {
+      if (!state.settings.syncCode) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(pushSync, 1500);
+    }
+
+    async function pushSync() {
+      const code = state.settings.syncCode;
+      if (!code || syncInFlight) return;
+      syncInFlight = true;
+      refreshSyncBadge();
+      try {
+        const res = await fetch(SYNC_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, data: state, updatedAt: state.updatedAt })
+        });
+        if (!res.ok) throw new Error('sync failed: ' + res.status);
+        const payload = await res.json();
+        if (payload.status === 'stale') {
+          adoptServerData(payload.data, payload.updatedAt);
+        } else {
+          state.lastSyncedAt = new Date().toISOString();
+          persistLocal();
+        }
+      } catch (err) {
+        console.warn('Sync push failed', err);
+        setSyncUi('err', 'Sync error — will retry');
+      } finally {
+        syncInFlight = false;
+        refreshSyncBadge();
+      }
+    }
+
+    async function pullSync() {
+      const code = state.settings.syncCode;
+      if (!code) return;
+      syncInFlight = true;
+      refreshSyncBadge();
+      try {
+        const res = await fetch(SYNC_ENDPOINT + '?code=' + encodeURIComponent(code));
+        if (!res.ok) throw new Error('pull failed: ' + res.status);
+        const payload = await res.json();
+        if (payload.found && new Date(payload.updatedAt).getTime() > new Date(state.updatedAt).getTime()) {
+          adoptServerData(payload.data, payload.updatedAt);
+        } else if (!payload.found) {
+          await pushSync();
+        } else {
+          state.lastSyncedAt = new Date().toISOString();
+          persistLocal();
+        }
+      } catch (err) {
+        console.warn('Sync pull failed', err);
+        setSyncUi('err', 'Sync error — will retry');
+      } finally {
+        syncInFlight = false;
+        refreshSyncBadge();
+      }
+    }
+
+    function adoptServerData(data, updatedAt) {
+      const syncCode = state.settings.syncCode;
+      state = Object.assign(defaultState(), data, {
+        settings: Object.assign(defaultState().settings, data.settings || {}, { syncCode })
+      });
+      state.updatedAt = updatedAt;
+      state.lastSyncedAt = new Date().toISOString();
+      persistLocal();
+      renderAll();
+      showToast('Synced latest data from your other device.');
+    }
+
+    document.getElementById('saveSyncCode').addEventListener('click', () => {
+      const code = document.getElementById('setSyncCode').value.trim();
+      if (!code) { showToast('Enter a sync code first.'); return; }
+      state.settings.syncCode = code;
+      touch();
+      updateSyncDetailText();
+      pullSync();
+    });
+
+    document.getElementById('clearSyncCode').addEventListener('click', () => {
+      state.settings.syncCode = '';
+      touch();
+      updateSyncDetailText();
+      refreshSyncBadge();
+      showToast('Sync turned off. Data now stays on this device only.');
+    });
+
+    window.addEventListener('online', () => { refreshSyncBadge(); pullSync(); });
+    window.addEventListener('offline', refreshSyncBadge);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.settings.syncCode) pullSync();
+    });
+    setInterval(() => { if (state.settings.syncCode) pullSync(); }, 20000);
+
+    // ---------- Init ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      addLineItemRow();
+
+      const params = new URLSearchParams(window.location.search);
+      const page = params.get('page');
+      if (page) activatePage(page);
+
+      if (state.settings.syncCode) pullSync();
+      refreshSyncBadge();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('Service Worker registered:', reg.scope))
+          .catch(err => console.log('Service Worker registration failed:', err));
+      });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.add('show');
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.remove('show');
+    });
+    window.addEventListener('appinstalled', () => installBtn.classList.remove('show'));
+  </script>
+</body>
+</html>

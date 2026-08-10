@@ -1,4 +1,4 @@
-const CACHE_NAME = 'willow-sage-v1';
+const CACHE_NAME = 'willow-sage-v2';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -37,6 +37,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') return;
+
+  // Never cache sync API calls - the whole point is to always hit the network
+  // so devices see each other's latest data.
+  if (new URL(event.request.url).pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(event.request)
