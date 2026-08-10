@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Offline-first salon management system. Billing, appointments, clients, inventory, and staff — all on your device.">
+  <meta name="theme-color" content="#17231d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <title>Willow & Sage — Salon OS v2</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  
+  <!-- Vercel Speed Insights -->
+  <script>
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+  
+  <style>
+    /* CSS Variables for theming */
+    :root {
+      --ink: #17231d;
+      --cream: #f7f4ee;
+      --gold: #b89b62;
+      --green: #617965;
+      --white: #fffdf9;
+      --shadow: rgba(23, 35, 29, 0.1);
+      --accent: #c4a56f;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--white);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    /* Header */
+    header {
+      background: var(--ink);
+      color: var(--white);
+      padding: 1rem;
+      box-shadow: 0 2px 8px var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    
+    /* Navigation */
+    nav {
+      background: var(--cream);
+      border-bottom: 1px solid var(--shadow);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    nav ul {
+      display: flex;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    
+    nav button {
+      background: transparent;
+      border: none;
+      padding: 1rem 1.5rem;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.2s;
+      border-bottom: 3px solid transparent;
+    }
+    
+    nav button:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    
+    nav button.active {
+      border-bottom-color: var(--gold);
+      color: var(--gold);
+    }
+    
+    /* Main Content */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      min-height: calc(100vh - 180px);
+    }
+    
+    .page {
+      display: none;
+      animation: fadeIn 0.3s;
+    }
+    
+    .page.active {
+      display: block;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .welcome {
+      text-align: center;
+      padding: 3rem 1rem;
+    }
+    
+    .welcome h2 {
+      color: var(--gold);
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+    
+    .welcome p {
+      color: var(--green);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    /* Cards */
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    
+    .card h3 {
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+      font-size: 1.2rem;
+    }
+    
+    .card p {
+      color: var(--green);
+      font-size: 0.95rem;
+    }
+    
+    /* Footer */
+    footer {
+      background: var(--cream);
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--green);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--shadow);
+    }
+    
+    /* Install Button */
+    .install-button {
+      display: none;
+      background: var(--gold);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-top: 1rem;
+    }
+    
+    .install-button.show {
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <h1>Willow & Sage — Salon OS</h1>
+  </header>
+  
+  <!-- Navigation -->
+  <nav>
+    <ul>
+      <li><button data-page="home" class="active">Home</button></li>
+      <li><button data-page="billing">Billing</button></li>
+      <li><button data-page="appointments">Appointments</button></li>
+      <li><button data-page="customers">Customers</button></li>
+      <li><button data-page="services">Services</button></li>
+      <li><button data-page="inventory">Inventory</button></li>
+      <li><button data-page="staff">Staff</button></li>
+      <li><button data-page="marketing">Marketing</button></li>
+      <li><button data-page="reports">Reports</button></li>
+    </ul>
+  </nav>
+  
+  <!-- Main Content -->
+  <main>
+    <!-- Home Page -->
+    <div id="home" class="page active">
+      <div class="welcome">
+        <h2>Welcome to Willow & Sage</h2>
+        <p>Your offline-first salon management system. All your data stays on your device — no cloud required.</p>
+        <button id="installBtn" class="install-button">Install App</button>
+      </div>
+      
+      <div class="card">
+        <h3>✨ Core Features</h3>
+        <p><strong>Billing:</strong> Create invoices with services, calculate tax & discounts</p>
+        <p><strong>Appointments:</strong> Calendar view, book and track client appointments</p>
+        <p><strong>Customers:</strong> CRM with visit history, spending, preferences</p>
+        <p><strong>Services:</strong> Manage service menu with pricing and categories</p>
+        <p><strong>Inventory:</strong> Track products, stock levels, and reorder alerts</p>
+        <p><strong>Staff:</strong> Commission tracking and sales attribution</p>
+        <p><strong>Marketing:</strong> WhatsApp campaign composer for client retention</p>
+        <p><strong>Reports:</strong> Revenue trends, payment breakdown, analytics</p>
+      </div>
+      
+      <div class="card">
+        <h3>📱 Offline-First PWA</h3>
+        <p>✓ All data lives on your device (localStorage)</p>
+        <p>✓ Works without internet — check appointments, view history anytime</p>
+        <p>✓ No sign-up, no accounts, no subscriptions</p>
+        <p>✓ Install on home screen like a native app</p>
+      </div>
+    </div>
+    
+    <!-- Billing Page -->
+    <div id="billing" class="page">
+      <h2>Billing</h2>
+      <div class="card">
+        <h3>Create Invoice</h3>
+        <p>Billing module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Appointments Page -->
+    <div id="appointments" class="page">
+      <h2>Appointments</h2>
+      <div class="card">
+        <h3>Calendar View</h3>
+        <p>Appointments module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Customers Page -->
+    <div id="customers" class="page">
+      <h2>Customers</h2>
+      <div class="card">
+        <h3>Client Management</h3>
+        <p>Customers module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Services Page -->
+    <div id="services" class="page">
+      <h2>Services</h2>
+      <div class="card">
+        <h3>Service Menu</h3>
+        <p>Services module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Inventory Page -->
+    <div id="inventory" class="page">
+      <h2>Inventory</h2>
+      <div class="card">
+        <h3>Product Stock</h3>
+        <p>Inventory module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Staff Page -->
+    <div id="staff" class="page">
+      <h2>Staff</h2>
+      <div class="card">
+        <h3>Team & Commissions</h3>
+        <p>Staff module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Marketing Page -->
+    <div id="marketing" class="page">
+      <h2>Marketing</h2>
+      <div class="card">
+        <h3>WhatsApp Campaigns</h3>
+        <p>Marketing module coming soon...</p>
+      </div>
+    </div>
+    
+    <!-- Reports Page -->
+    <div id="reports" class="page">
+      <h2>Reports</h2>
+      <div class="card">
+        <h3>Analytics & Insights</h3>
+        <p>Reports module coming soon...</p>
+      </div>
+    </div>
+  </main>
+  
+  <!-- Footer -->
+  <footer>
+    <p>Built with ❤️ for salon owners. All data stored locally on your device.</p>
+    <p>Version 2.0.0 | MIT License</p>
+  </footer>
+  
+  <script>
+    // Navigation
+    const navButtons = document.querySelectorAll('nav button');
+    const pages = document.querySelectorAll('.page');
+    
+    navButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const pageId = button.dataset.page;
+        
+        // Update active nav button
+        navButtons.forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+        
+        // Show active page
+        pages.forEach(page => page.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        
+        // Update URL without reload
+        const url = new URL(window.location);
+        url.searchParams.set('page', pageId);
+        window.history.pushState({}, '', url);
+      });
+    });
+    
+    // Handle back/forward navigation
+    window.addEventListener('popstate', () => {
+      const params = new URLSearchParams(window.location.search);
+      const page = params.get('page') || 'home';
+      
+      navButtons.forEach(btn => {
+        if (btn.dataset.page === page) {
+          btn.click();
+        }
+      });
+    });
+    
+    // Load initial page from URL
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const page = params.get('page');
+      
+      if (page) {
+        navButtons.forEach(btn => {
+          if (btn.dataset.page === page) {
+            btn.click();
+          }
+        });
+      }
+    });
+    
+    // Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('Service Worker registered:', reg.scope))
+          .catch(err => console.log('Service Worker registration failed:', err));
+      });
+    }
+    
+    // PWA Install Prompt
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.add('show');
+    });
+    
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      console.log(`Install prompt outcome: ${outcome}`);
+      deferredPrompt = null;
+      installBtn.classList.remove('show');
+    });
+    
+    window.addEventListener('appinstalled', () => {
+      console.log('PWA installed successfully');
+      installBtn.classList.remove('show');
+    });
+    
+    // LocalStorage initialization (for future data storage)
+    const STORAGE_KEY = 'willow_sage_v2';
+    
+    function initStorage() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (!stored) {
+        const initialData = {
+          version: '2.0.0',
+          bills: [],
+          appointments: [],
+          customers: [],
+          services: [],
+          inventory: [],
+          staff: [],
+          campaigns: [],
+          settings: {
+            salonName: 'Willow & Sage',
+            currency: 'INR',
+            taxRate: 18,
+            timezone: 'Asia/Kolkata'
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
+      }
+    }
+    
+    initStorage();
+  </script>
+</body>
+</html>

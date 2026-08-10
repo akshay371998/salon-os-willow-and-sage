@@ -1,0 +1,22 @@
+{
+  "name": "salon-os-willow-and-sage",
+  "version": "2.0.0",
+  "description": "An offline-first Progressive Web App for salon management",
+  "main": "index.html",
+  "scripts": {
+    "dev": "python -m http.server 8000",
+    "build": "echo 'No build step required for vanilla PWA'",
+    "lint": "echo 'No linting configured'"
+  },
+  "keywords": [
+    "pwa",
+    "salon",
+    "offline-first",
+    "vercel"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@vercel/speed-insights": "^1.1.0"
+  }
+}
