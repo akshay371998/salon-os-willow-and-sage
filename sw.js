@@ -1,4 +1,4 @@
-const CACHE_NAME = 'willow-sage-v1';
+const CACHE_NAME = 'willow-sage-v2';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -37,6 +37,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') return;
+
+  // Allow Vercel Speed Insights to always use network
+  if (event.request.url.includes('/_vercel/') || event.request.url.includes('/speed-insights/')) {
+    event.respondWith(fetch(event.request).catch(() => new Response('', { status: 503 })));
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
